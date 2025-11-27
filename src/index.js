@@ -1,4 +1,4 @@
-import express from "express"
+import express, { request, response } from "express"
 import cors from "cors"
 import mysql from "mysql2"
 
@@ -11,36 +11,66 @@ app.use(cors())
 app.use(express.json())
 
 app.get("/", (request, response) => {
-    const searchCommand = "SELECT id, name, email, nickname FROM isabelliPedrosa_02tb"
+    const searchCommand = "SELECT id, name, nickname, email FROM isabelliPedrosa_02tb"
 
     database.query(searchCommand, (error, users) => {
-        if(error) {
+        if(error){
             console.log(error)
             return
-        }
+        } 
+
         response.json(users)
     })
 })
 
+app.post("/login", (request, response) => {
+    const { email, password } = request.body.user
+
+    const selectCommand = `
+        SELECT id, name, nickname, email, password
+        FROM isabelliPedrosa_02tb
+        WHERE email = ? 
+    `
+
+    database.query(selectCommand, [email], (error, user) => {
+        if (error) {
+            console.log(error)
+            return
+        }
+
+        if (user.length === 0 || user[0].password !== password) {
+            response.json({ message: "Usuário ou senha incorretos!" })
+            return
+        }
+
+        response.json({
+            id: user[0].id,
+            name: user[0].name
+        })
+    })
+})
+
+
 app.post("/cadastrar", (request, response) => {
-    const { user } =request.body
+    const { user } = request.body
 
     console.log(user)
 
     const insertCommand = `
-    INSERT INTO isabelliPedrosa_02tb(name, email, password, nickname)
-    VALUES (?, ?, ?, ?)
+        INSERT INTO isabelliPedrosa_02tb(name, email, password, nickname)
+        VALUES (?, ?, ?, ?)
     `
 
     database.query(insertCommand, [user.name, user.email, user.password, user.nickname], (error) => {
         if(error){
             console.log(error)
-            return
+            return response.status(500).json({ message: "Erro no cadastro do usuário." })
         }
 
-    response.status(201).json({ message: "Usuário cadastrado com sucesso!" })
-    })
-
+        return response.status(201).json({
+            message: "Usuário cadastrado com sucesso!"
+        })
+    });
 })
 
 app.listen(port, () => {
